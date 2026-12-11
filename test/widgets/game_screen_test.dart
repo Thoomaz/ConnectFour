@@ -123,9 +123,7 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('botão Sair da partida reinicia sem apagar o placar', (
-    tester,
-  ) async {
+  testWidgets('botão Zerar placar reinicia e zera o placar', (tester) async {
     usePhoneSize(tester);
     final controller = GameController(
       game: _humanNearWin(),
@@ -139,14 +137,22 @@ void main() {
     await tester.pump();
     expect(controller.humanScore, 1);
 
-    await tester.tap(find.text('Sair da partida'));
+    expect(find.text('Sair da partida'), findsNothing);
+    await tester.tap(find.text('Zerar placar'));
     await tester.pump();
 
     expect(controller.currentPlayer, PlayerColor.red);
-    expect(controller.humanScore, 1, reason: 'placar preservado');
+    expect(controller.humanScore, 0);
+    expect(controller.cpuScore, 0);
+    expect(controller.isGameOver, isFalse);
+    for (var row = 0; row < 6; row++) {
+      for (var column = 0; column < 7; column++) {
+        expect(controller.board[row][column], CellState.empty);
+      }
+    }
     expect(
-      find.descendant(of: find.byType(ScoreBoard), matching: find.text('1')),
-      findsOneWidget,
+      find.descendant(of: find.byType(ScoreBoard), matching: find.text('0')),
+      findsNWidgets(2),
     );
 
     controller.dispose();

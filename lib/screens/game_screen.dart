@@ -78,7 +78,7 @@ class GameScreen extends StatelessWidget {
                         const SizedBox(height: 16),
                         _RestartButton(onPressed: controller.newGame),
                         const SizedBox(height: 4),
-                        _ExitButton(onPressed: () => controller.exitMatch()),
+                        _ClearScoreButton(onPressed: controller.resetScores),
                       ],
                     ),
                   ),
@@ -171,9 +171,9 @@ class _RestartButton extends StatelessWidget {
   }
 }
 
-/// Botão de texto "Sair da partida".
-class _ExitButton extends StatelessWidget {
-  const _ExitButton({required this.onPressed});
+/// Botão de texto "Zerar placar".
+class _ClearScoreButton extends StatelessWidget {
+  const _ClearScoreButton({required this.onPressed});
 
   final VoidCallback onPressed;
 
@@ -186,7 +186,7 @@ class _ExitButton extends StatelessWidget {
         foregroundColor: colors.textMuted,
         minimumSize: const Size(double.infinity, 44),
       ),
-      child: const Text('Sair da partida'),
+      child: const Text('Zerar placar'),
     );
   }
 }

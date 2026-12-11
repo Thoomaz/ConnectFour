@@ -38,6 +38,8 @@ class GameController extends ChangeNotifier {
   bool _disposed = false;
   bool _scoreCounted = false;
   int _generation = 0;
+  int _scoresVersion = 0;
+  Future<void> _pendingScoreSave = Future<void>.value();
 
   static const String _humanScoreKey = 'humanScore';
   static const String _cpuScoreKey = 'cpuScore';
@@ -75,8 +77,12 @@ class GameController extends ChangeNotifier {
 
   /// Carrega o placar persistido ao abrir o aplicativo.
   Future<void> _loadScores() async {
+    final version = _scoresVersion;
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Um placar zerado enquanto o carregamento estava em andamento vence:
+      // não sobrescreve os zeros com valores antigos.
+      if (version != _scoresVersion) return;
       _humanScore = prefs.getInt(_humanScoreKey) ?? 0;
       _cpuScore = prefs.getInt(_cpuScoreKey) ?? 0;
       _notify();
@@ -86,14 +92,23 @@ class GameController extends ChangeNotifier {
   }
 
   /// Persiste o placar localmente.
-  Future<void> _saveScores() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_humanScoreKey, _humanScore);
-      await prefs.setInt(_cpuScoreKey, _cpuScore);
-    } catch (_) {
-      // Persistência indisponível: ignora sem quebrar a partida.
-    }
+  ///
+  /// As gravações são encadeadas para que uma operação lenta não sobrescreva
+  /// um placar mais recente (por exemplo, o zeramento do placar).
+  Future<void> _saveScores() {
+    final humanScore = _humanScore;
+    final cpuScore = _cpuScore;
+    final save = _pendingScoreSave.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(_humanScoreKey, humanScore);
+        await prefs.setInt(_cpuScoreKey, cpuScore);
+      } catch (_) {
+        // Persistência indisponível: ignora sem quebrar a partida.
+      }
+    });
+    _pendingScoreSave = save;
+    return save;
   }
 
   /// Jogada humana na coluna informada (0-based).
@@ -175,19 +190,31 @@ class GameController extends ChangeNotifier {
   /// Inicia uma nova partida: limpa o tabuleiro e o humano começa.
   /// O placar é preservado.
   void newGame() {
+    _prepareNewGame();
+    _notify();
+  }
+
+  /// Inicia uma nova partida e zera o placar de ambos os jogadores.
+  ///
+  /// O placar zerado é persistido localmente para continuar zerado na próxima
+  /// abertura do aplicativo. Timers pendentes da CPU são invalidados.
+  Future<void> resetScores() async {
+    _prepareNewGame();
+    _humanScore = 0;
+    _cpuScore = 0;
+    _scoresVersion++;
+    _notify();
+    await _saveScores();
+  }
+
+  /// Prepara o estado comum a uma nova partida, preservando o placar.
+  void _prepareNewGame() {
     _cpuTimer?.cancel();
     _cpuTimer = null;
     _generation++;
     _game.reset();
     _cpuThinking = false;
     _scoreCounted = false;
-    _notify();
-  }
-
-  /// Encerra a partida atual sem apagar o placar.
-  /// Equivale a iniciar uma nova partida neste aplicativo de tela única.
-  void exitMatch() {
-    newGame();
   }
 
   void _notify() {

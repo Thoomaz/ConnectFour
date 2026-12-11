@@ -160,6 +160,72 @@ void main() {
       await _settle();
     });
 
+    test('resetScores zera o placar, reinicia e persiste os zeros', () async {
+      final game = ConnectFourGame();
+      game.makeMove(0, PlayerColor.red);
+      game.makeMove(6, PlayerColor.blue);
+      game.makeMove(1, PlayerColor.red);
+      game.makeMove(6, PlayerColor.blue);
+      game.makeMove(2, PlayerColor.red);
+      game.makeMove(6, PlayerColor.blue);
+
+      final controller = GameController(
+        game: game,
+        cpu: _StubCpu(5),
+        cpuDelay: Duration.zero,
+        cpuThinkTime: Duration.zero,
+        autoLoadScores: false,
+      );
+
+      await controller.humanMove(3); // vitória humana -> placar 1
+      expect(controller.humanScore, 1);
+
+      await controller.resetScores();
+
+      expect(controller.humanScore, 0);
+      expect(controller.cpuScore, 0);
+      expect(controller.currentPlayer, PlayerColor.red);
+      expect(controller.isGameOver, isFalse);
+      for (var row = 0; row < 6; row++) {
+        for (var column = 0; column < 7; column++) {
+          expect(controller.board[row][column].isEmpty, isTrue);
+        }
+      }
+
+      // Um novo controller restaura o placar persistido, que deve estar zerado.
+      controller.dispose();
+      final reloaded = GameController();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(reloaded.humanScore, 0);
+      expect(reloaded.cpuScore, 0);
+      reloaded.dispose();
+    });
+
+    test('resetScores invalida callback pendente da CPU', () async {
+      final controller = GameController(
+        cpu: _StubCpu(0),
+        cpuDelay: const Duration(milliseconds: 20),
+        cpuThinkTime: Duration.zero,
+        autoLoadScores: false,
+      );
+
+      await controller.humanMove(0);
+      expect(controller.currentPlayer, PlayerColor.blue);
+
+      await controller.resetScores();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+
+      expect(controller.currentPlayer, PlayerColor.red);
+      expect(controller.cpuThinking, isFalse);
+      for (var row = 0; row < 6; row++) {
+        for (var column = 0; column < 7; column++) {
+          expect(controller.board[row][column].isEmpty, isTrue);
+        }
+      }
+
+      controller.dispose();
+    });
+
     test('placar é restaurado da persistência', () async {
       SharedPreferences.setMockInitialValues({'humanScore': 3, 'cpuScore': 2});
 

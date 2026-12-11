@@ -19,7 +19,8 @@ temas claro e escuro seguindo as referências visuais do projeto.
 - Se as **42 posições** forem preenchidas sem vencedor, a partida termina em **empate**.
 - Partidas encerradas **não aceitam novas jogadas**.
 - Vitórias são contabilizadas **uma única vez**; empates **não alteram** o placar.
-- "Reiniciar partida" / "Sair da partida" **preservam o placar**.
+- "Reiniciar partida" **preserva o placar**; "Zerar placar" reinicia a partida e
+  **zera o placar** de ambos os jogadores.
 
 ---
 
@@ -36,10 +37,10 @@ temas claro e escuro seguindo as referências visuais do projeto.
 - Placar separado ("Você" × "Máquina"), contado uma vez por partida.
 - Persistência local do placar com `SharedPreferences`, restaurado na abertura.
 - Mensagens claras de "Você venceu!", "Máquina venceu!" e "Empate!".
-- Botões "Reiniciar partida" e "Sair da partida".
+- Botões "Reiniciar partida" e "Zerar placar".
 - Temas **claro** e **escuro** com `ThemeMode.system`.
-- Callback/timer da CPU cancelado ou ignorado ao reiniciar/sair, sem atualizar uma
-  partida descartada.
+- Callback/timer da CPU cancelado ou ignorado ao reiniciar/zerar o placar, sem
+  atualizar uma partida descartada.
 
 ---
 
@@ -162,6 +163,7 @@ Cobertura funcional principal:
 - vitória horizontal, vertical e nas duas diagonais;
 - empate após 42 jogadas sem vencedor;
 - reinício limpa o tabuleiro sem zerar o placar;
+- "Zerar placar" reinicia o tabuleiro, zera e persiste o placar;
 - CPU vence imediatamente e bloqueia vitória imediata do humano;
 - CPU só escolhe coluna não cheia;
 - indicador de turno e mensagens de fim de jogo na UI.
@@ -173,7 +175,7 @@ Cobertura funcional principal:
 - Chaves persistidas: `humanScore` e `cpuScore`.
 - O placar é restaurado ao abrir o aplicativo e salvo ao término de cada partida.
 - Empates não alteram o placar.
-- Reiniciar/sair não apagam o placar.
+- Reiniciar a partida não apaga o placar; "Zerar placar" apaga e persiste os zeros.
 
 ---
 
